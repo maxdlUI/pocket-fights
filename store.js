@@ -2,13 +2,16 @@
 const REW = [[200,400,800],[2,5,15],[3,7,20],[4,10,30],[5,15,50],[8,20,75],[10,30,100]];
 const tierOf = (place, k) => { const p = place * k; return p <= 10 ? 2 : p <= 100 ? 1 : p <= 500 ? 0 : -1 };
 const isoDay = d => { const p = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) };
-const MIN = { EUR: 5, VB: 600 };
+const MIN = { EUR: 5, VB: 200 };
+// Kills in one week: goal and points. A point has a maximum value, the pool decides the real one.
+const GOALS = [[250, 1], [600, 2], [1200, 3]], POINT = { EUR: .5, VB: 50 };
+const pointsOf = n => GOALS.reduce((a, g) => n >= g[0] ? g[1] : a, 0);
 const nameOf = c => c.kind == "kills" ? c.kills + " map kills" : c.cup + ", #" + c.placement;
 const weekOf = d => { const x = new Date(d + "T12:00"); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return isoDay(x) };
 
 function exampleStore() {
   const ago = n => { const d = new Date; d.setDate(d.getDate() - n); return isoDay(d) };
-  const s = { live: false, level: 4, rate: 100, killMax: 5, me: null, team: null, claims: [], payouts: [], people: {} };
+  const s = { live: false, level: 4, killsOpen: true, me: null, team: null, claims: [], payouts: [], people: {} };
   let id = 10;
   const mine = () => s.claims.filter(c => c.status == "unchecked" && !c.payout_id);
   return { s,
@@ -17,7 +20,7 @@ function exampleStore() {
       s.me = { epic_name: "IGT Nova", discord_name: "nova", is_team: true };
       s.people = { me: s.me };
       s.claims = [
-        { id: 4, kind: "kills", kills: 312, cup_date: ago(1), amount: 3, currency: "EUR", status: "unchecked", user_id: "me" },
+        { id: 4, kind: "kills", kills: 684, cup_date: ago(1), amount: 1, currency: "EUR", status: "unchecked", user_id: "me" },
         { id: 3, kind: "cup", cup: "Duo Cash Cup", cup_date: ago(2), region: "EU", placement: 87, amount: 15, currency: "EUR", status: "unchecked", user_id: "me" },
         { id: 2, kind: "cup", cup: "Solo Cash Cup", cup_date: ago(5), region: "EU", placement: 412, amount: 5, currency: "EUR", status: "unchecked", user_id: "me" },
         { id: 1, kind: "cup", cup: "Solo Cash Cup", cup_date: ago(41), region: "EU", placement: 230, amount: 5, currency: "EUR", status: "paid", user_id: "me" }];
@@ -32,10 +35,10 @@ function exampleStore() {
       s.claims.unshift({ ...c, kind: "cup", id: id++, amount: REW[s.level][t], currency: s.level ? "EUR" : "VB", status: "unchecked", user_id: "me" });
     },
     async addKills(d, n) {
-      const a = Math.min(Math.floor(n / s.rate), s.killMax);
-      if (a < 1) throw Error(`You need at least ${s.rate} kills in one week.`);
+      const p = pointsOf(n), c = s.level ? "EUR" : "VB";
+      if (!p) throw Error(`You need at least ${GOALS[0][0]} kills in one week.`);
       if (s.claims.some(x => x.kind == "kills" && weekOf(x.cup_date) == weekOf(d))) throw Error("You already added your kills for this week.");
-      s.claims.unshift({ id: id++, kind: "kills", kills: n, cup_date: d, amount: a, currency: "EUR", status: "unchecked", user_id: "me" });
+      s.claims.unshift({ id: id++, kind: "kills", kills: n, cup_date: d, amount: p * POINT[c], currency: c, status: "unchecked", user_id: "me" });
     },
     async remove(i) { s.claims = s.claims.filter(c => c.id != i) },
     async request(currency, call, minor, kinds) {
@@ -48,12 +51,12 @@ function exampleStore() {
       const p = s.payouts.find(p => p.id == i); p.status = ok.length ? "paid" : "declined"; p.paid_total = total;
     },
     async setLevel(l) { s.level = l },
-    async setRate(r) { s.rate = r }
+    async setKills(o) { s.killsOpen = o }
   };
 }
 
 function realStore(cfg) {
-  const s = { live: true, level: null, rate: null, killMax: 5, me: null, claims: [], payouts: [], people: {} };
+  const s = { live: true, level: null, killsOpen: false, me: null, claims: [], payouts: [], people: {} };
   let db, uid;
   const ok = r => { if (r.error) throw Error(r.error.message); return r.data };
   const rpc = async (f, a) => { const d = ok(await db.rpc(f, a)); await api.load(); return d };
@@ -64,7 +67,7 @@ function realStore(cfg) {
         db = supabase.createClient(cfg.url, cfg.key, { auth: { flowType: "pkce" } });
       }
       const set = ok(await db.from("settings").select("*").single());
-      s.level = set.level; s.rate = set.kills_per_eur; s.killMax = set.kills_max_eur; MIN.EUR = set.min_eur; MIN.VB = set.min_vbucks;
+      s.level = set.level; s.killsOpen = set.kills_open; MIN.EUR = set.min_eur; MIN.VB = set.min_vbucks;
       uid = (await db.auth.getSession()).data.session?.user.id; s.me = null; s.claims = []; s.payouts = [];
       if (!uid) return;
       const [ps, cs, os] = await Promise.all([db.from("profiles").select("*"), db.from("claims").select("*").order("cup_date", { ascending: false }), db.from("payouts").select("*").order("created_at", { ascending: false })]);
@@ -79,7 +82,7 @@ function realStore(cfg) {
     request: (c, t, m, k) => rpc("request_payout", { p_currency: c, p_call: t, p_minor: m, p_kinds: k }),
     cancel: i => rpc("cancel_payout", { p_id: i }),
     close: (i, okIds, total, note) => rpc("close_payout", { p_id: i, p_ok: okIds, p_total: total, p_note: note || null }),
-    setRate: r => rpc("set_kill_rate", { p_rate: r }),
+    setKills: o => rpc("set_kills_open", { p_open: o }),
     setLevel: l => rpc("set_level", { p_level: l }),
     isMine: x => x.user_id == uid
   };
