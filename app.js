@@ -89,7 +89,9 @@ function calc() {
   const p = placeOf(+$("#place").value), k = +$("[name=reg]:checked").value, t = tierOf(p, k), o = $("#pay"), ab = $("#amount");
   $("#placeN").textContent = "#" + p; $("#place").setAttribute("aria-valuetext", "Place " + p);
   o.className = t < 0 ? "no" : lvl ? "" : "vb"; ab.textContent = t < 0 ? "Not yet" : lvl ? REW[lvl][t] + "€" : REW[0][t];
-  const cut = [500, 100, 10].map(n => n / k); $("#why").textContent = t < 0 ? `Rewards start at Top ${cut[0]}` : (lvl ? "" : "V-Bucks ") + `for a Top ${cut[t]} placement`;
+  const cut = TIERS.map(n => Math.floor(n / k)), val = i => lvl ? REW[lvl][i] + "€" : REW[0][i];
+  $("#why").innerHTML = t < 0 ? `Rewards start at Top ${cut[0]}` : `${lvl ? "" : "V-Bucks "}for Top ${cut[t]}${cut[t + 1] ? `<small>Top ${cut[t + 1]}: ${val(t + 1)}</small>` : ""}`;
+  $("#ticks").innerHTML = cut.map((n, i) => `<i style="--f:${(Math.log(n) / Math.log(1000)).toFixed(3)}" class="${i == t ? "on" : ""}">${n}</i>`).join("");
   const kc = lvl ? "EUR" : "VB"; $("#goals").innerHTML = GOALS.map(g => `<li><b>${g[0].toLocaleString("en")} kills</b><span>up to ${money(g[1] * POINT[kc], kc)}</span></li>`).join("");
   $$("#tower button").forEach((b, i) => { b.setAttribute("aria-checked", i == lvl); b.tabIndex = i == lvl ? 0 : -1 });
 }

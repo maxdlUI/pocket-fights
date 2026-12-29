@@ -1,6 +1,8 @@
 // Data layer. Same functions for the example wallet and the real one, so app.js does not care which is active.
-const REW = [[200,400,800],[2,5,15],[3,7,20],[4,10,30],[5,15,50],[8,20,75],[10,30,100]];
-const tierOf = (place, k) => { const p = place * k; return p <= 10 ? 2 : p <= 100 ? 1 : p <= 500 ? 0 : -1 };
+const TIERS = [500, 250, 100, 50, 25, 10, 3];
+// one row per level, one amount per tier
+const REW = [[200,300,400,500,600,800,1000],[2,3,5,7,10,15,20],[3,4,7,10,14,20,30],[4,6,10,15,20,30,45],[5,10,15,25,35,50,75],[8,12,20,30,45,75,110],[10,18,30,45,65,100,150]];
+const tierOf = (place, k) => TIERS.findLastIndex(t => place * k <= t);
 const isoDay = d => { const p = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) };
 const MIN = { EUR: 5, VB: 200 };
 // Kills in one week: goal and points. A point has a maximum value, the pool decides the real one.
@@ -23,7 +25,7 @@ function exampleStore() {
         { id: 4, kind: "kills", kills: 684, cup_date: ago(1), amount: 1, currency: "EUR", status: "unchecked", user_id: "me" },
         { id: 3, kind: "cup", cup: "Duo Cash Cup", cup_date: ago(2), region: "EU", placement: 87, amount: 15, currency: "EUR", status: "unchecked", user_id: "me" },
         { id: 2, kind: "cup", cup: "Solo Cash Cup", cup_date: ago(5), region: "EU", placement: 412, amount: 5, currency: "EUR", status: "unchecked", user_id: "me" },
-        { id: 1, kind: "cup", cup: "Solo Cash Cup", cup_date: ago(41), region: "EU", placement: 230, amount: 5, currency: "EUR", status: "paid", user_id: "me" }];
+        { id: 1, kind: "cup", cup: "Solo Cash Cup", cup_date: ago(41), region: "EU", placement: 230, amount: 10, currency: "EUR", status: "paid", user_id: "me" }];
     },
     async logout() { s.me = null; s.claims = []; s.payouts = [] },
     async setName(n) { if (!/^igt/i.test(n)) throw Error("Put IGT in front of your Epic name."); s.me.epic_name = n },
