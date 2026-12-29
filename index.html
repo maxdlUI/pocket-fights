@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pocket Fights and IGNITE</title>
+<meta name="claude:search" content="Website for the Fortnite map Pocket Fights and its player program IGNITE, built like the map's own game menu: a slanted blue panel over real arena footage, image tiles, and a hotbar with five slots. Covers the map code, the program, a reward calculator, a player wallet with payout requests for map kills or cup placements, and a player card with the IGT tag.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Play Pocket Fights, place in Fortnite cups, get rewarded from what the map earns.">
+<meta name="theme-color" content="#1766E8">
+<meta property="og:title" content="Pocket Fights and IGNITE">
+<meta property="og:description" content="Play the map. Place in cups. Get rewarded from what the map earns.">
+<meta property="og:image" content="assets/fight.jpg">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preload" href="assets/archivo-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="world" aria-hidden="true">
+  <div class="spot"><video id="vid" muted loop playsinline preload="auto" poster="assets/fight.jpg"><source src="assets/fight.mp4" type="video/mp4"></video></div>
+  <div class="spot" style="background-image:url(assets/w-ignite.jpg)"></div>
+  <div class="spot" style="background-image:url(assets/w-rewards.jpg)"></div>
+  <div class="spot" style="background-image:url(assets/w-wallet.jpg)"></div>
+  <div class="spot" style="background-image:url(assets/w-join.jpg)"></div>
+</div>
+<canvas id="builds" aria-hidden="true"></canvas>
+<div id="shade" aria-hidden="true"></div>
+<div id="slab" aria-hidden="true"></div>
+
+<header class="hud">
+  <a class="brand" href="#ignite" aria-label="About IGNITE"><img src="assets/igt.png" alt=""></a>
+  <p class="reset">Reset <b id="clock">0:45</b></p>
+  <button class="btn navy small" id="who" type="button">Log in</button>
+</header>
+
+<main id="stage">
+  <section class="scene map" id="s-map" aria-label="The map">
+    <div class="left">
+      <h1><img src="assets/pocket-fights.png" alt="Pocket Fights" width="700" height="161"></h1>
+      <p class="big">One small box. Everyone against everyone. Your builds vanish every 45 seconds.</p>
+      <div class="code"><span>Map code</span><b id="code">8160-4899-2924</b></div>
+      <button class="btn gold" type="button" data-copy="8160-4899-2924"><svg viewBox="0 0 24 24"><path d="M8 2h13v15h-4v5H3V7h5zm3 3v9h7V5zM6 10v9h8v-2H8v-7z"/></svg>Copy code</button>
+      <p class="hint">Tap the arena to build a wall. Tap a wall to break it.</p>
+    </div>
+  </section>
+
+  <section class="scene split" id="s-ignite" aria-label="The program" hidden>
+    <div class="left">
+      <h2>IGNITE backs players on their way to pro.</h2>
+      <p>Coaching and montages cost money. Map earnings are there to help pay for them. It is not a team and there is no contract.</p>
+      <p class="now" id="now"><b>No rewards yet.</b> They start once the map earns.</p>
+      <a class="btn gold" href="#rewards"><svg viewBox="0 0 24 24"><path d="M5 2h14v3h4v4c0 3-2 5-5 5-1 2-2 3-4 3v2h4v3H6v-3h4v-2c-2 0-3-1-4-3-3 0-5-2-5-5V5h4zm0 6H3v1c0 1 1 2 2 2zm14 0v3c1 0 2-1 2-2V8z"/></svg>See rewards</a>
+    </div>
+    <div class="strips" id="strips">
+      <button type="button" style="--img:url(assets/woodbox.jpg)"><b>You play</b><span>Pocket Fights, with IGT in front of your name.</span></button>
+      <button type="button" style="--img:url(assets/fight2.jpg)"><b>The map earns</b><span>More players on the map means more money in the pool.</span></button>
+      <button type="button" style="--img:url(assets/cup.jpg)"><b>You place</b><span>In a Fortnite Cash Cup or in FNCS.</span></button>
+      <button type="button" style="--img:url(assets/skin.jpg)"><b>You get rewarded</b><span>Paid from the pool, straight to you.</span></button>
+    </div>
+  </section>
+
+  <section class="scene split" id="s-rewards" aria-label="Rewards" hidden>
+    <div class="left calc">
+      <h2>What is your cup worth?</h2>
+      <output id="pay" for="place"><b id="amount">15€</b><span id="why"></span></output>
+      <label for="place">You placed <b id="placeN">#87</b></label>
+      <input type="range" id="place" min="0" max="1000" value="647">
+      <div class="seg" role="radiogroup" aria-label="Region">
+        <label><input type="radio" name="reg" id="r1" value="1" checked><span>EU and NA Central</span></label>
+        <label><input type="radio" name="reg" id="r2" value="2"><span>Other regions</span></label>
+      </div>
+      <p class="fine">Planned amounts, limited by what the map has earned. If a month has more rewards than money, all of them shrink equally.</p>
+    </div>
+    <div class="right">
+      <h3>Average players on the map</h3>
+      <div class="levels" id="tower" role="radiogroup" aria-label="Average players on the map"></div>
+      <p class="fine">Counted over 7 days in a row. The percentage is the share of map earnings that goes to players.</p>
+    </div>
+  </section>
+
+  <section class="scene split" id="s-wallet" aria-label="Wallet" hidden></section>
+
+  <section class="scene split" id="s-join" aria-label="Join" hidden>
+    <div class="left">
+      <h2>Put the tag on.</h2>
+      <label for="nick">Your Epic name</label>
+      <input id="nick" maxlength="12" autocomplete="off" spellcheck="false" placeholder="YourName">
+      <div class="acts"><button type="button" class="btn white" id="copyTag"><svg viewBox="0 0 24 24"><path d="M8 2h13v15h-4v5H3V7h5zm3 3v9h7V5zM6 10v9h8v-2H8v-7z"/></svg>Copy name</button>
+      <a class="btn gold" href="https://discord.gg/E8VNx3xKAH" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M2 3h20v14h-9l-6 5v-5H2zm5 5v4h3V8zm7 0v4h3V8z"/></svg>Join the Discord</a></div>
+      <p class="fine"><button type="button" class="link" data-open="privacy">Privacy</button> <a href="https://discord.gg/E8VNx3xKAH" target="_blank" rel="noopener">Official terms on Discord</a><br>This promotion is not sponsored, endorsed, or administered by Epic Games, Inc.</p>
+    </div>
+    <div class="right two">
+      <div class="profile"><img src="assets/skin.jpg" alt="A player from the Pocket Fights menu" width="946" height="752"><div class="panel"><p class="tagline"><i>IGT</i> <b id="tagName">YourName</b></p><p class="ready"><img src="assets/igt.png" alt=""><b id="ready">0/5</b><span id="readyT">ready for rewards</span></p></div></div>
+      <div class="panel list"><h3>To get rewarded</h3><ul class="checks" id="checks"></ul></div>
+    </div>
+  </section>
+
+  <section class="scene team" id="s-team" aria-label="Team" hidden><div id="team"></div></section>
+</main>
+
+<nav class="bar" aria-label="Pages">
+  <a href="#map" data-k="1"><img class="full" src="assets/map-thumb.jpg" alt=""><span>Map</span></a>
+  <a href="#ignite" data-k="2"><img src="assets/igt.png" alt=""><span>Program</span></a>
+  <a href="#rewards" data-k="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#FFCB1F" d="M5 2h14v3h4v4c0 3-2 5-5 5-1 2-2 3-4 3v2h4v3H6v-3h4v-2c-2 0-3-1-4-3-3 0-5-2-5-5V5h4zm0 6H3v1c0 1 1 2 2 2zm14 0v3c1 0 2-1 2-2V8z"/><path fill="#fff" opacity=".55" d="M8 4h3v9c-2-1-3-3-3-5z"/></svg><span>Rewards</span></a>
+  <a href="#wallet" data-k="4"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#FFCB1F" d="M5 1h13v8H5z"/><path fill="#8A5A2E" d="M1 6h22v16H1z"/><path fill="#C98B4E" d="M1 6h22v4H1z"/><path fill="#fff" d="M15 12h8v5h-8z"/></svg><span>Wallet</span></a>
+  <a href="#join" data-k="5"><img class="full" src="assets/face.jpg" alt=""><span>Join</span></a>
+</nav>
+
+<dialog id="dlg" aria-label="Details"><button type="button" class="x" id="dlgX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m5 2 7 7 7-7 3 3-7 7 7 7-3 3-7-7-7 7-3-3 7-7-7-7z"/></svg></button><div id="dlgBody"></div></dialog>
+<p id="toast" role="status"></p>
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
