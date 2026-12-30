@@ -177,3 +177,4 @@ form label.check{grid-template-columns:auto 1fr;align-items:center;gap:14px}form
 .ticks i::before{content:"";position:absolute;left:50%;bottom:100%;width:2px;height:7px;margin:0 0 1px -1px;background:currentColor}
 .ticks .on{color:var(--gold)}
 #why small{display:block;margin-top:3px;font-size:.82em;font-weight:600;color:#D6E4FF}
+@media(max-width:480px){#fAdd .duo select{padding-inline:8px 2px;letter-spacing:-.02em}}
