@@ -5,8 +5,9 @@ const REW = [[200,300,400,500,600,800,1000],[2,3,5,7,10,15,20],[3,4,7,10,14,20,3
 const tierOf = (place, k) => TIERS.findLastIndex(t => place * k <= t);
 const isoDay = d => { const p = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) };
 const MIN = { EUR: 5, VB: 200 };
-// Kills in one week: goal and points. A point has a maximum value, the pool decides the real one.
-const GOALS = [[250, 1], [600, 2], [1200, 3]], POINT = { EUR: .5, VB: 50 };
+// Kills in one week: goal and points. The value of a point is a maximum and grows with the level, the pool decides the real one.
+const GOALS = [[250, 1], [600, 2], [1200, 3]], pointAt = lv => lv ? (45 + 5 * lv) / 100 : 50;
+const cents = n => Math.round(n * 100) / 100;
 const pointsOf = n => GOALS.reduce((a, g) => n >= g[0] ? g[1] : a, 0);
 const nameOf = c => c.kind == "kills" ? c.kills + " map kills" : c.cup + ", #" + c.placement;
 const weekOf = d => { const x = new Date(d + "T12:00"); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return isoDay(x) };
@@ -22,7 +23,7 @@ function exampleStore() {
       s.me = { epic_name: "IGT Nova", discord_name: "nova", is_team: true };
       s.people = { me: s.me };
       s.claims = [
-        { id: 4, kind: "kills", kills: 684, cup_date: ago(1), amount: 1, currency: "EUR", status: "unchecked", user_id: "me" },
+        { id: 4, kind: "kills", kills: 684, cup_date: ago(1), amount: 1.3, currency: "EUR", status: "unchecked", user_id: "me" },
         { id: 3, kind: "cup", cup: "Duo Cash Cup", cup_date: ago(2), region: "EU", placement: 87, amount: 15, currency: "EUR", status: "unchecked", user_id: "me" },
         { id: 2, kind: "cup", cup: "Solo Cash Cup", cup_date: ago(5), region: "EU", placement: 412, amount: 5, currency: "EUR", status: "unchecked", user_id: "me" },
         { id: 1, kind: "cup", cup: "Solo Cash Cup", cup_date: ago(41), region: "EU", placement: 230, amount: 10, currency: "EUR", status: "paid", user_id: "me" }];
@@ -40,7 +41,7 @@ function exampleStore() {
       const p = pointsOf(n), c = s.level ? "EUR" : "VB";
       if (!p) throw Error(`You need at least ${GOALS[0][0]} kills in one week.`);
       if (s.claims.some(x => x.kind == "kills" && weekOf(x.cup_date) == weekOf(d))) throw Error("You already added your kills for this week.");
-      s.claims.unshift({ id: id++, kind: "kills", kills: n, cup_date: d, amount: p * POINT[c], currency: c, status: "unchecked", user_id: "me" });
+      s.claims.unshift({ id: id++, kind: "kills", kills: n, cup_date: d, amount: cents(p * pointAt(s.level)), currency: c, status: "unchecked", user_id: "me" });
     },
     async remove(i) { s.claims = s.claims.filter(c => c.id != i) },
     async request(currency, call, minor, kinds) {
